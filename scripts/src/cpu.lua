@@ -4477,6 +4477,23 @@ if opt_tool(CPUS, "HT1130") then
 end
 
 --------------------------------------------------
+-- OKI MSM5055
+--@src/devices/cpu/msm5055/msm5055.h,CPUS["MSM5055"] = true
+--------------------------------------------------
+
+if CPUS["MSM5055"] then
+	files {
+		MAME_DIR .. "src/devices/cpu/msm5055/msm5055.cpp",
+		MAME_DIR .. "src/devices/cpu/msm5055/msm5055.h",
+	}
+end
+
+if opt_tool(CPUS, "MSM5055") then
+	table.insert(disasm_files , MAME_DIR .. "src/devices/cpu/msm5055/msm5055d.cpp")
+	table.insert(disasm_files , MAME_DIR .. "src/devices/cpu/msm5055/msm5055d.h")
+end
+
+--------------------------------------------------
 -- UPD777
 --@src/devices/cpu/upd777/upd777.h,CPUS["UPD777"] = true
 --------------------------------------------------
