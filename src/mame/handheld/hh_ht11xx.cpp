@@ -7,7 +7,6 @@
 The following should fit here
 
 HT1132A Space War
-HT1134A Pin Ball
 HT1136A Football
 HT1137A Motorcycle
 HT113AA Streetfighters
@@ -91,6 +90,7 @@ public:
 	void ht1130_common(machine_config &config);
 	void ga888(machine_config &config);
 	void piko55(machine_config &config);
+	void kcpinbal(machine_config &config);
 
 protected:
 	void segment_w(offs_t offset, u64 data);
@@ -319,6 +319,91 @@ ROM_START( piko55 )
 ROM_END
 
 
+
+/*******************************************************************************
+
+  Keychain Pin Ball
+  * Holtek HT1130 (HT1134A / HT-943I0)
+  * 32*4 LCD, 1-bit sound
+
+*******************************************************************************/
+
+static INPUT_PORTS_START( kcpinbal )
+	PORT_START("PS")
+	PORT_BIT( 0x01, IP_ACTIVE_LOW, IPT_START ) PORT_NAME("Start / On") PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(hh_ht11xx_state::input_wakeup), 0)
+	PORT_BIT( 0x02, IP_ACTIVE_LOW, IPT_VOLUME_DOWN ) PORT_NAME("Mute")
+	PORT_BIT( 0x04, IP_ACTIVE_LOW, IPT_BUTTON3 ) PORT_NAME("Pause")
+	PORT_BIT( 0x08, IP_ACTIVE_LOW, IPT_POWER_OFF ) PORT_NAME("Off")
+
+	PORT_START("PP")
+	PORT_BIT( 0x01, IP_ACTIVE_LOW, IPT_BUTTON2 ) PORT_NAME("Right Flipper")
+	PORT_BIT( 0x02, IP_ACTIVE_LOW, IPT_BUTTON1 ) PORT_NAME("Left Flipper")
+	PORT_BIT( 0x0c, IP_ACTIVE_LOW, IPT_UNUSED )
+
+	PORT_START("PM")
+	PORT_BIT( 0x0f, IP_ACTIVE_LOW, IPT_UNUSED )
+INPUT_PORTS_END
+
+
+void hh_ht1130_state::kcpinbal(machine_config &config)
+{
+	HT1130(config, m_maincpu, 256000/4); // HT1134A fSYS typ. 256kHz, 4 clocks per machine cycle
+	m_maincpu->segment_out_cb().set(FUNC(hh_ht1130_state::segment_w));
+
+	m_maincpu->ps_in_cb().set_ioport(m_in_ps);
+	m_maincpu->pp_in_cb().set_ioport(m_in_pp);
+	m_maincpu->pm_in_cb().set_ioport(m_in_pm);
+
+	m_maincpu->set_melody_rom(":melody");
+	m_maincpu->set_sound_freq_div(32);
+	m_maincpu->set_sound_effect(":sound_effect");
+	m_maincpu->set_sound_speed_div(":sound_speed");
+
+	m_maincpu->add_route(ALL_OUTPUTS, "speaker", 1.0);
+
+	SPEAKER(config, "speaker").front_center();
+
+	mcfg_svg_screen(config, 766, 1080);
+}
+
+
+ROM_START( kcpinbal )
+	ROM_REGION( 0x1000, "maincpu", 0 )
+	ROM_LOAD( "kcpinbal.bin", 0x0000, 0x1000, CRC(85a44494) SHA1(1317b038156eb65d61f10547deef3edf5ce3f8a8) ) // visual decap
+
+	ROM_REGION( 0x280, "melody", 0 )
+	ROM_LOAD( "kcpinbal.srom", 0x000, 0x280, CRC(5303fa32) SHA1(133d2bf0a957c9b6c3119d28e379efb19c5d8e8b) )
+
+	ROM_REGION( 0x10, "sound_effect", 0 )
+	ROM_FILL( 0x00, 0x08, 0x00 )
+	ROM_FILL( 0x08, 0x01, 0x07 )
+	ROM_FILL( 0x09, 0x01, 0x00 )
+	ROM_FILL( 0x0a, 0x02, 0x07 )
+	ROM_FILL( 0x0c, 0x03, 0x00 )
+	ROM_FILL( 0x0f, 0x01, 0x07 )
+
+	ROM_REGION( 0x10, "sound_speed", 0 )
+	ROM_FILL( 0x00, 0x01, 0x1d )
+	ROM_FILL( 0x01, 0x01, 0x7d )
+	ROM_FILL( 0x02, 0x01, 0x3b )
+	ROM_FILL( 0x03, 0x01, 0x11 )
+	ROM_FILL( 0x04, 0x01, 0x53 )
+	ROM_FILL( 0x05, 0x01, 0x3c )
+	ROM_FILL( 0x06, 0x01, 0x25 )
+	ROM_FILL( 0x07, 0x01, 0x64 )
+	ROM_FILL( 0x08, 0x01, 0x7f )
+	ROM_FILL( 0x09, 0x01, 0x75 )
+	ROM_FILL( 0x0a, 0x02, 0x7f )
+	ROM_FILL( 0x0c, 0x01, 0x36 )
+	ROM_FILL( 0x0d, 0x01, 0x0e )
+	ROM_FILL( 0x0e, 0x01, 0x5b )
+	ROM_FILL( 0x0f, 0x01, 0x7f )
+
+	ROM_REGION( 135323, "screen", 0)
+	ROM_LOAD( "kcpinbal.svg", 0, 135323, CRC(9b3d6259) SHA1(ee06ac06bc7864aa9aed8537d3615c87771740c9) )
+ROM_END
+
+
 } // anonymous namespace
 
 
@@ -331,4 +416,5 @@ ROM_END
 //    YEAR  NAME        PARENT  COMPAT  MACHINE   INPUT     CLASS            INIT        COMPANY,       FULLNAME,                                   FLAGS
 CONS( 1993, brke23p2,   0,      0,      brke23p2, brke23p2, hh_ht1190_state, empty_init, "E-Star",      "Brick Game 96 in 1 (E-23 Plus Mark II)",   MACHINE_IMPERFECT_TIMING ) // some other dieshots have 1996 on them, it is also possible the software is from Holtek
 CONS( 199?, ga888,      0,      0,      ga888,    ga888,    hh_ht1130_state, empty_init, "<unknown>",   "Block Game & Echo Key GA888",              MACHINE_IMPERFECT_TIMING ) // clone of Tetris Jr?
+CONS( 1998, kcpinbal,   0,      0,      kcpinbal, kcpinbal, hh_ht1130_state, empty_init, "<unknown>",   "Keychain Pin Ball",                        MACHINE_IMPERFECT_TIMING ) // HT1134A datasheet dated 24 Dec 1998
 CONS( 199?, piko55,     0,      0,      piko55,   piko55,   hh_ht1130_state, empty_init, "Gametech",    "Pikorin 55",                               MACHINE_IMPERFECT_TIMING )
