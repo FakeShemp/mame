@@ -6,9 +6,10 @@
     OKI MSM5055 4-bit microcontroller
 
     32.768 kHz crystal, 4 clocks per instruction.
-    1024 x 14 program ROM stored as big-endian 16-bit words.
+    1792 x 14 program ROM stored as big-endian 16-bit words.
     96 x 4 data RAM on the datasheet; this core keeps 128 nibbles.
     1/2 duty LCD, display RAM addressed as 32 digits of 8 bits.
+    The LCD format table is the last 64 ROM words.
 
     TODO:
     - confirm RAM size and unused page behaviour on hardware
@@ -28,14 +29,15 @@ DEFINE_DEVICE_TYPE(MSM5055, msm5055_device, "msm5055", "OKI MSM5055")
 msm5055_device::msm5055_device(const machine_config &mconfig, const char *tag, device_t *owner, u32 clock)
 	: cpu_device(mconfig, MSM5055, tag, owner, clock)
 	, device_sound_interface(mconfig, *this)
-	, m_program_config("program", ENDIANNESS_BIG, 8, 11, 0, address_map_constructor(FUNC(msm5055_device::program_map), this))
+	, m_program_config("program", ENDIANNESS_BIG, 8, 12, 0, address_map_constructor(FUNC(msm5055_device::program_map), this))
 	, m_ps_in(*this, 0)
 	, m_pk_in(*this, 0)
 	, m_pm_out(*this)
 	, m_segment_out(*this)
 	, m_stream(nullptr)
+	, m_rom_words(1792)
 {
-	m_sound_div[0] = 0;
+	std::fill(std::begin(m_sound_div), std::end(m_sound_div), 0.0);
 	m_sound_div[1] = 4;
 	m_sound_div[2] = 8;
 	m_sound_div[3] = 16;
@@ -46,6 +48,11 @@ void msm5055_device::set_sound_freq_div(u8 div1, u8 div2, u8 div3)
 	m_sound_div[1] = div1;
 	m_sound_div[2] = div2;
 	m_sound_div[3] = div3;
+}
+
+void msm5055_device::set_sound_freq_div_tbl(const double *div)
+{
+	std::copy_n(div, 16, m_sound_div);
 }
 
 std::unique_ptr<util::disasm_interface> msm5055_device::create_disassembler()
@@ -62,7 +69,7 @@ device_memory_interface::space_config_vector msm5055_device::memory_space_config
 
 void msm5055_device::program_map(address_map &map)
 {
-	map(0x000, 0x7ff).rom();
+	map(0x000, 0xdff).rom();
 }
 
 void msm5055_device::device_start()
@@ -208,10 +215,16 @@ void msm5055_device::sound_stream_update(sound_stream &stream)
 	}
 }
 
+u16 msm5055_device::wrap_pc(u32 pc) const
+{
+	const u32 limit = u32(m_rom_words) << 1;
+	return u16((pc % limit) & ~1);
+}
+
 u16 msm5055_device::fetch()
 {
 	const u16 op = (u16(m_program.read_byte(m_pc)) << 8) | m_program.read_byte(m_pc + 1);
-	m_pc = (m_pc + 2) & 0x7fe;
+	m_pc = wrap_pc(m_pc + 2);
 	return op & 0x3fff;
 }
 
@@ -301,7 +314,7 @@ void msm5055_device::tick_sound(int clocks)
 				m_sound_state ^= 0x01;
 			}
 
-			const u8 div = m_sound_div[m_freg & 3];
+			const double div = (m_freg < 16) ? m_sound_div[m_freg] : 0.0;
 			u8 next_on = 0;
 			u32 next_freq = 0;
 			if (m_mreg == 0 && (m_sound_state & 0x02) == 0)
@@ -311,7 +324,7 @@ void msm5055_device::tick_sound(int clocks)
 			else if (((m_sound_state & m_mreg) == m_mreg) && div)
 			{
 				next_on = 1;
-				next_freq = clock() / div;
+				next_freq = u32(clock() / div + 0.5);
 			}
 
 			if (next_on != m_sound_on || next_freq != m_sound_freq)
@@ -417,7 +430,7 @@ void msm5055_device::execute(u16 op)
 			}
 			break;
 		case 0x00d0: // JMP @
-			m_pc = (m_pc + (ram_r(addr) << 1)) & 0x7fe;
+			m_pc = wrap_pc(m_pc + (ram_r(addr) << 1));
 			return;
 		case 0x00e0: // BIT ACC
 			m_zf = ((~ram_r(addr) & m_acc) != 0) ? 1 : 0;
@@ -471,7 +484,7 @@ void msm5055_device::execute(u16 op)
 			}
 			break;
 		case 0x02d0: // JMPIO @
-			m_pc = (m_pc + ((ram_r(addr) & 0x07) << 1)) & 0x7fe;
+			m_pc = wrap_pc(m_pc + ((ram_r(addr) & 0x07) << 1));
 			return;
 		case 0x02e0: // CMP ACC
 			m_zf = (ram_r(addr) == m_acc) ? 1 : 0;
@@ -525,7 +538,7 @@ void msm5055_device::execute(u16 op)
 		m_freg = a0 & 0x03;
 		m_mreg = a0 >> 2;
 		if (m_freg == 2)
-			m_freg = m_freg4 & 0x03;
+			m_freg = m_freg4 & 0x0f;
 		if (!m_freg)
 		{
 			m_sound_on = 0;
@@ -556,7 +569,7 @@ void msm5055_device::execute(u16 op)
 		default: break;
 		}
 		if (take)
-			m_pc = (m_pc + ((op & 0x1f) << 1)) & 0x7fe;
+			m_pc = wrap_pc(m_pc + ((op & 0x1f) << 1));
 		if (cond == 0 || cond == 2 || cond == 3 || cond == 4 || cond == 6 || cond == 7)
 			return;
 	}
@@ -578,7 +591,7 @@ void msm5055_device::execute(u16 op)
 		const bool ap = BIT(op, 8);
 		const u8 addr = ap ? get_ap(op) : a0;
 		const u8 digit = (BIT(op, 9) << 4) | ((op >> 4) & 0x0f);
-		const u16 table = (0x800 / 2) - 64;
+		const u16 table = m_rom_words - 64;
 		const u16 offset = table + (((m_fmt & 0x06) << 3) | ram_r(addr));
 		u16 word = (u16(m_program.read_byte(offset << 1)) << 8) | m_program.read_byte((offset << 1) + 1);
 		if (m_fmt & 1)
@@ -639,7 +652,7 @@ void msm5055_device::execute(u16 op)
 	// JMP adrs
 	if ((op & 0x3000) == 0x2000)
 	{
-		m_pc = (op & 0x7ff) << 1;
+		m_pc = wrap_pc((op & 0x7ff) << 1);
 		return;
 	}
 
@@ -721,7 +734,7 @@ void msm5055_device::execute(u16 op)
 		return;
 	}
 
-	LOGMASKED(LOG_UNHANDLED_OPS, "%03X: unhandled opcode %04X\n", (m_pc - 2) & 0x7fe, op);
+	LOGMASKED(LOG_UNHANDLED_OPS, "%03X: unhandled opcode %04X\n", wrap_pc(u32(m_pc) + (u32(m_rom_words) << 1) - 2), op);
 }
 
 void msm5055_device::execute_run()

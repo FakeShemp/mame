@@ -19,8 +19,14 @@ public:
 	// LCD output: digit in offset, 8 segment bits in data
 	auto segment_out_cb() { return m_segment_out.bind(); }
 
+	// program ROM size in 14-bit words; format table is the last 64 words
+	void set_rom_words(u16 words) { m_rom_words = words; }
+
 	// buzzer frequency dividers for FREG = 1, 2, 3
 	void set_sound_freq_div(u8 div1, u8 div2, u8 div3);
+
+	// 16-entry divider table indexed by FREG / FREG4
+	void set_sound_freq_div_tbl(const double *div);
 
 protected:
 	virtual void device_start() override ATTR_COLD;
@@ -55,9 +61,10 @@ private:
 	u8 get_ax(u16 op) const;
 	void set_acc(u8 data);
 	void set_z_from_acc();
+	u16 wrap_pc(u32 pc) const;
 
 	address_space_config m_program_config;
-	memory_access<11, 0, 0, ENDIANNESS_BIG>::specific m_program;
+	memory_access<12, 0, 0, ENDIANNESS_BIG>::specific m_program;
 
 	devcb_read8 m_ps_in;
 	devcb_read8 m_pk_in;
@@ -90,7 +97,8 @@ private:
 	s32 m_timer_div16;
 	s32 m_timer_div32;
 
-	u8 m_sound_div[4];
+	u16 m_rom_words;
+	double m_sound_div[16];
 	u8 m_freg;
 	u8 m_freg4;
 	u8 m_mreg;

@@ -71,7 +71,7 @@ offs_t msm5055_disassembler::disassemble(std::ostream &stream, offs_t pc, const 
 		const u8 cond = (op >> 5) & 7;
 		if (bname[cond])
 		{
-			util::stream_format(stream, "%s %03X", bname[cond], (pc + 2 + ((op & 0x1f) << 1)) & 0x7fe);
+			util::stream_format(stream, "%s %03X", bname[cond], (pc + 2 + ((op & 0x1f) << 1)) & 0xffe);
 			return len | flags | STEP_COND;
 		}
 	}
