@@ -141,6 +141,7 @@ public:
 	{ }
 
 	void brke23p2(machine_config &config);
+	void brke88(machine_config &config);
 
 protected:
 	void segment_w(offs_t offset, u64 data);
@@ -216,6 +217,45 @@ ROM_START( brke23p2 )
 
 	ROM_REGION( 160500, "screen", 0)
 	ROM_LOAD( "brke23p2.svg", 0, 160500, CRC(9edf8aab) SHA1(f2ab907d23517612196648f1b5b0cb9b4a1ab3bd) )
+ROM_END
+
+
+
+/*******************************************************************************
+
+  Brick Game 8 in 1 (E-88)
+  * Holtek HT1190 (die marked HT-943E5 / HT443A0)
+  * 10*20 LCD screen + custom segments, 1-bit sound
+
+*******************************************************************************/
+
+void hh_ht1190_state::brke88(machine_config &config)
+{
+	HT1190(config, m_maincpu, 1000000/8); // frequency?
+	m_maincpu->segment_out_cb().set(FUNC(hh_ht1190_state::segment_w));
+
+	m_maincpu->ps_in_cb().set_ioport(m_in_ps);
+	m_maincpu->pp_in_cb().set_ioport(m_in_pp);
+
+	m_maincpu->set_melody_rom(":melody");
+
+	m_maincpu->add_route(ALL_OUTPUTS, "speaker", 1.0);
+
+	SPEAKER(config, "speaker").front_center();
+
+	mcfg_svg_screen(config, 459, 1080);
+}
+
+
+ROM_START( brke88 )
+	ROM_REGION( 0x1000, "maincpu", 0 )
+	ROM_LOAD( "brke88.bin", 0x0000, 0x1000, CRC(f9ce0a69) SHA1(58a8370dd9e51829c7eb90c70e1e21c2a19ad8ea) ) // visual decap
+
+	ROM_REGION( 0x280, "melody", 0 )
+	ROM_LOAD( "e23plusmarkii96in1.srom", 0x000, 0x280, BAD_DUMP CRC(591a8a21) SHA1(f039359e8e1d1bf75581a4c852b263c8c140e072) ) // E-88 melody ROM not dumped, using E-23 data
+
+	ROM_REGION( 224436, "screen", 0)
+	ROM_LOAD( "brke88.svg", 0, 224436, CRC(276dce90) SHA1(bef1b46203c831112250d78420f124e04b30f64d) )
 ROM_END
 
 
@@ -330,5 +370,6 @@ ROM_END
 
 //    YEAR  NAME        PARENT  COMPAT  MACHINE   INPUT     CLASS            INIT        COMPANY,       FULLNAME,                                   FLAGS
 CONS( 1993, brke23p2,   0,      0,      brke23p2, brke23p2, hh_ht1190_state, empty_init, "E-Star",      "Brick Game 96 in 1 (E-23 Plus Mark II)",   MACHINE_IMPERFECT_TIMING ) // some other dieshots have 1996 on them, it is also possible the software is from Holtek
+CONS( 1994, brke88,     0,      0,      brke88,   brke23p2, hh_ht1190_state, empty_init, "<unknown>",   "Brick Game 8 in 1 (E-88)",                 MACHINE_IMPERFECT_TIMING | MACHINE_IMPERFECT_SOUND ) // MCU mask date 1994
 CONS( 199?, ga888,      0,      0,      ga888,    ga888,    hh_ht1130_state, empty_init, "<unknown>",   "Block Game & Echo Key GA888",              MACHINE_IMPERFECT_TIMING ) // clone of Tetris Jr?
 CONS( 199?, piko55,     0,      0,      piko55,   piko55,   hh_ht1130_state, empty_init, "Gametech",    "Pikorin 55",                               MACHINE_IMPERFECT_TIMING )
