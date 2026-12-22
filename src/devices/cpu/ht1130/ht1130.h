@@ -38,6 +38,9 @@ public:
 	// LCD output: COM in offset, SEG in data
 	auto segment_out_cb() { return m_segment_out.bind(); }
 
+	// timer mask option: system clock / div, div = 2^n
+	void set_timer_clock_div(u16 div) { m_timer_clock_div = div ? div : 1; }
+
 	// sound configuration
 	void set_sound_freq_div(u8 div) { m_sound_freq_div = div; }
 	template <typename T> void set_sound_effect(T &&effect) { m_sound_effect.set_tag(std::forward<T>(effect)); }
@@ -117,6 +120,8 @@ protected:
 	u8 m_wakeline;
 	u8 m_timerover;
 	u16 m_timer;
+	u16 m_timer_clock_div;
+	u16 m_timer_clock_counter;
 
 	u8 m_comcount;
 	emu_timer *m_lcd_timer;

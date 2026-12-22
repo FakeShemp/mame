@@ -141,6 +141,7 @@ public:
 	{ }
 
 	void brke23p2(machine_config &config);
+	void tk150i(machine_config &config);
 
 protected:
 	void segment_w(offs_t offset, u64 data);
@@ -216,6 +217,81 @@ ROM_START( brke23p2 )
 
 	ROM_REGION( 160500, "screen", 0)
 	ROM_LOAD( "brke23p2.svg", 0, 160500, CRC(9edf8aab) SHA1(f2ab907d23517612196648f1b5b0cb9b4a1ab3bd) )
+ROM_END
+
+
+
+/*******************************************************************************
+
+  Space Intruder (TK-150I)
+  * Holtek HT1190 (die marked HTB943R0)
+  * custom LCD, 1-bit sound
+
+*******************************************************************************/
+
+static INPUT_PORTS_START( tk150i )
+	PORT_START("PS")
+	PORT_BIT( 0x01, IP_ACTIVE_LOW, IPT_BUTTON4 ) PORT_NAME("Left")
+	PORT_BIT( 0x02, IP_ACTIVE_LOW, IPT_BUTTON2 ) PORT_NAME("Right")
+	PORT_BIT( 0x04, IP_ACTIVE_LOW, IPT_BUTTON1 ) PORT_NAME("Down")
+	PORT_BIT( 0x08, IP_ACTIVE_LOW, IPT_UNUSED )
+
+	PORT_START("PP")
+	PORT_BIT( 0x01, IP_ACTIVE_LOW, IPT_BUTTON3 ) PORT_NAME("Pause")
+	PORT_BIT( 0x02, IP_ACTIVE_LOW, IPT_POWER_ON ) PORT_NAME("On / Off") PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(hh_ht11xx_state::input_wakeup), 0)
+	PORT_BIT( 0x04, IP_ACTIVE_LOW, IPT_VOLUME_DOWN ) PORT_NAME("Sound")
+	PORT_BIT( 0x08, IP_ACTIVE_LOW, IPT_START ) PORT_NAME("Fire")
+INPUT_PORTS_END
+
+
+void hh_ht1190_state::tk150i(machine_config &config)
+{
+	HT1190(config, m_maincpu, 950000/4); // BrickEmuPy OSC 950kHz, 4 clocks per machine cycle
+	m_maincpu->segment_out_cb().set(FUNC(hh_ht1190_state::segment_w));
+
+	m_maincpu->ps_in_cb().set_ioport(m_in_ps);
+	m_maincpu->pp_in_cb().set_ioport(m_in_pp);
+
+	m_maincpu->set_melody_rom(":melody");
+	m_maincpu->set_timer_clock_div(16);
+	m_maincpu->set_sound_freq_div(64);
+	m_maincpu->set_sound_effect(":sound_effect");
+	m_maincpu->set_sound_speed_div(":sound_speed");
+
+	m_maincpu->add_route(ALL_OUTPUTS, "speaker", 1.0);
+
+	SPEAKER(config, "speaker").front_center();
+
+	mcfg_svg_screen(config, 818, 1080);
+}
+
+
+ROM_START( tk150i )
+	ROM_REGION( 0x1000, "maincpu", 0 )
+	ROM_LOAD( "tk150i.bin", 0x0000, 0x1000, CRC(e96d16c9) SHA1(cd1573049c093788bb6bd01d4cec1695e0d0f187) ) // visual decap
+
+	ROM_REGION( 0x280, "melody", 0 )
+	ROM_LOAD( "tk150i.srom", 0x000, 0x280, CRC(ee149827) SHA1(6d1823b2dd557a79da3cee431e1e542a85772080) )
+
+	ROM_REGION( 0x10, "sound_effect", 0 )
+	ROM_FILL( 0x00, 0x03, 0x00 )
+	ROM_FILL( 0x03, 0x01, 0x06 )
+	ROM_FILL( 0x04, 0x01, 0x00 )
+	ROM_FILL( 0x05, 0x03, 0x01 )
+	ROM_FILL( 0x08, 0x01, 0x00 )
+	ROM_FILL( 0x09, 0x07, 0x07 )
+
+	ROM_REGION( 0x10, "sound_speed", 0 )
+	ROM_FILL( 0x00, 0x01, 0x5c )
+	ROM_FILL( 0x01, 0x02, 0x20 )
+	ROM_FILL( 0x03, 0x01, 0x01 )
+	ROM_FILL( 0x04, 0x02, 0x4c )
+	ROM_FILL( 0x06, 0x02, 0x29 )
+	ROM_FILL( 0x08, 0x01, 0x07 )
+	ROM_FILL( 0x09, 0x07, 0x01 )
+
+	ROM_REGION( 186982, "screen", 0)
+	ROM_LOAD( "tk150i.svg", 0, 186982, CRC(c3bfc414) SHA1(b9159c5f7e761a95fd3d1ab892899bb1af2b7a7e) )
 ROM_END
 
 
@@ -332,3 +408,4 @@ ROM_END
 CONS( 1993, brke23p2,   0,      0,      brke23p2, brke23p2, hh_ht1190_state, empty_init, "E-Star",      "Brick Game 96 in 1 (E-23 Plus Mark II)",   MACHINE_IMPERFECT_TIMING ) // some other dieshots have 1996 on them, it is also possible the software is from Holtek
 CONS( 199?, ga888,      0,      0,      ga888,    ga888,    hh_ht1130_state, empty_init, "<unknown>",   "Block Game & Echo Key GA888",              MACHINE_IMPERFECT_TIMING ) // clone of Tetris Jr?
 CONS( 199?, piko55,     0,      0,      piko55,   piko55,   hh_ht1130_state, empty_init, "Gametech",    "Pikorin 55",                               MACHINE_IMPERFECT_TIMING )
+CONS( 2006, tk150i,     0,      0,      tk150i,   tk150i,   hh_ht1190_state, empty_init, "Techno Source", "Space Intruder (TK-150I)",               MACHINE_IMPERFECT_TIMING )
