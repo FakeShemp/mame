@@ -141,6 +141,7 @@ public:
 	{ }
 
 	void brke23p2(machine_config &config);
+	void puyolin(machine_config &config);
 
 protected:
 	void segment_w(offs_t offset, u64 data);
@@ -216,6 +217,86 @@ ROM_START( brke23p2 )
 
 	ROM_REGION( 160500, "screen", 0)
 	ROM_LOAD( "brke23p2.svg", 0, 160500, CRC(9edf8aab) SHA1(f2ab907d23517612196648f1b5b0cb9b4a1ab3bd) )
+ROM_END
+
+
+
+/*******************************************************************************
+
+  Puyolin (ぷよりん)
+  * Holtek HT1190 (die marked HT-943Q0)
+  * custom LCD, 1-bit sound
+
+*******************************************************************************/
+
+static INPUT_PORTS_START( puyolin )
+	PORT_START("PS")
+	PORT_BIT( 0x01, IP_ACTIVE_LOW, IPT_POWER_ON ) PORT_NAME("On / Off") PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(hh_ht11xx_state::input_wakeup), 0)
+	PORT_BIT( 0x02, IP_ACTIVE_LOW, IPT_BUTTON3 ) PORT_NAME("Pause")
+	PORT_BIT( 0x04, IP_ACTIVE_LOW, IPT_START ) PORT_NAME("Start / Rotate")
+	PORT_BIT( 0x08, IP_ACTIVE_LOW, IPT_UNUSED )
+
+	PORT_START("PP")
+	PORT_BIT( 0x01, IP_ACTIVE_LOW, IPT_VOLUME_DOWN ) PORT_NAME("Mute")
+	PORT_BIT( 0x02, IP_ACTIVE_LOW, IPT_BUTTON2 ) PORT_NAME("Right")
+	PORT_BIT( 0x04, IP_ACTIVE_LOW, IPT_BUTTON4 ) PORT_NAME("Left")
+	PORT_BIT( 0x08, IP_ACTIVE_LOW, IPT_BUTTON1 ) PORT_NAME("Down")
+INPUT_PORTS_END
+
+
+void hh_ht1190_state::puyolin(machine_config &config)
+{
+	HT1190(config, m_maincpu, 925000/4); // BrickEmuPy OSC 925kHz, 4 clocks per machine cycle
+	m_maincpu->segment_out_cb().set(FUNC(hh_ht1190_state::segment_w));
+
+	m_maincpu->ps_in_cb().set_ioport(m_in_ps);
+	m_maincpu->pp_in_cb().set_ioport(m_in_pp);
+
+	m_maincpu->set_melody_rom(":melody");
+	m_maincpu->set_timer_clock_div(128);
+	m_maincpu->set_sound_freq_div(32);
+	m_maincpu->set_sound_effect(":sound_effect");
+	m_maincpu->set_sound_speed_div(":sound_speed");
+
+	m_maincpu->add_route(ALL_OUTPUTS, "speaker", 1.0);
+
+	SPEAKER(config, "speaker").front_center();
+
+	mcfg_svg_screen(config, 1391, 1080);
+}
+
+
+ROM_START( puyolin )
+	ROM_REGION( 0x1000, "maincpu", 0 )
+	ROM_LOAD( "puyolin.bin", 0x0000, 0x1000, CRC(4126f53c) SHA1(016aa77a159b710e58f32fda565301ce943aea87) ) // visual decap
+
+	ROM_REGION( 0x280, "melody", 0 )
+	ROM_LOAD( "puyolin.srom", 0x000, 0x280, CRC(a83c44a7) SHA1(8c9c95130c39fa1a8eb7baf3393be9b84e46b7de) )
+
+	ROM_REGION( 0x10, "sound_effect", 0 )
+	ROM_FILL( 0x00, 0x01, 0x02 )
+	ROM_FILL( 0x01, 0x05, 0x00 )
+	ROM_FILL( 0x06, 0x02, 0x01 )
+	ROM_FILL( 0x08, 0x08, 0x00 )
+
+	ROM_REGION( 0x10, "sound_speed", 0 )
+	ROM_FILL( 0x00, 0x02, 0x3e )
+	ROM_FILL( 0x02, 0x01, 0x69 )
+	ROM_FILL( 0x03, 0x01, 0x3e )
+	ROM_FILL( 0x04, 0x01, 0x0f )
+	ROM_FILL( 0x05, 0x01, 0x01 )
+	ROM_FILL( 0x06, 0x01, 0x4b )
+	ROM_FILL( 0x07, 0x01, 0x7d )
+	ROM_FILL( 0x08, 0x01, 0x00 )
+	ROM_FILL( 0x09, 0x01, 0x2c )
+	ROM_FILL( 0x0a, 0x01, 0x3b )
+	ROM_FILL( 0x0b, 0x01, 0x7b )
+	ROM_FILL( 0x0c, 0x01, 0x3e )
+	ROM_FILL( 0x0d, 0x01, 0x1b )
+	ROM_FILL( 0x0e, 0x02, 0x00 )
+
+	ROM_REGION( 659525, "screen", 0)
+	ROM_LOAD( "puyolin.svg", 0, 659525, CRC(e07e49dd) SHA1(391aa5aef1ea638d329d2aa2dbac21a116b008cc) )
 ROM_END
 
 
@@ -332,3 +413,4 @@ ROM_END
 CONS( 1993, brke23p2,   0,      0,      brke23p2, brke23p2, hh_ht1190_state, empty_init, "E-Star",      "Brick Game 96 in 1 (E-23 Plus Mark II)",   MACHINE_IMPERFECT_TIMING ) // some other dieshots have 1996 on them, it is also possible the software is from Holtek
 CONS( 199?, ga888,      0,      0,      ga888,    ga888,    hh_ht1130_state, empty_init, "<unknown>",   "Block Game & Echo Key GA888",              MACHINE_IMPERFECT_TIMING ) // clone of Tetris Jr?
 CONS( 199?, piko55,     0,      0,      piko55,   piko55,   hh_ht1130_state, empty_init, "Gametech",    "Pikorin 55",                               MACHINE_IMPERFECT_TIMING )
+CONS( 1997, puyolin,    0,      0,      puyolin,  puyolin,  hh_ht1190_state, empty_init, "Compile",     "Puyolin",                                  MACHINE_IMPERFECT_TIMING )

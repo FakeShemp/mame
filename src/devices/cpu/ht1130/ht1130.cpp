@@ -10,7 +10,7 @@ TODO:
 - Sound (needs internal frequency ROM data?)
 - 1 machine cycle (eg. a 1 byte opcode) takes 4 system clock cycles (from OSC pins).
 - The timer rate can be configured with a mask option (system clock / 2^n), n=0-13 (except 6 for some reason).
-  So, timer rate can be faster or slower than machine cycle rate.
+  So, timer rate can be faster or slower than machine cycle rate. Drivers set this with set_timer_clock_div().
 
 */
 
@@ -46,6 +46,7 @@ ht1130_device::ht1130_device(const machine_config &mconfig, device_type type, co
 	, m_sound_speed_div(*this, finder_base::DUMMY_TAG)
 	, m_melody_rom(*this, "melody")
 {
+	m_timer_clock_div = 4; // one tick per machine cycle unless a driver sets the mask option
 }
 
 ht1130_device::ht1130_device(const machine_config &mconfig, const char *tag, device_t *owner, u32 clock)
@@ -342,6 +343,7 @@ void ht1130_device::init_common()
 	m_wakeline = 0;
 	m_timerover = 0;
 	m_timer = 0;
+	m_timer_clock_counter = 0;
 	m_comcount = 0;
 
 	m_sound_freq_div = 64;
@@ -367,6 +369,7 @@ void ht1130_device::init_common()
 	save_item(NAME(m_wakeline));
 	save_item(NAME(m_timerover));
 	save_item(NAME(m_timer));
+	save_item(NAME(m_timer_clock_counter));
 	save_item(NAME(m_comcount));
 	save_item(NAME(m_stackaddr));
 	save_item(NAME(m_stackcarry));
@@ -406,13 +409,21 @@ void ht1130_device::device_reset()
 	m_inhalt = 0;
 	m_timerover = 0;
 	m_timer = 0;
+	m_timer_clock_counter = 0;
 }
 
 void ht1130_device::cycle()
 {
 	m_icount--;
-	if (m_timer_en)
-		m_timer++;
+
+	// 1 machine cycle = 4 system clocks; the timer mask option divides the system clock
+	m_timer_clock_counter += 4;
+	while (m_timer_clock_counter >= m_timer_clock_div)
+	{
+		m_timer_clock_counter -= m_timer_clock_div;
+		if (m_timer_en)
+			m_timer++;
+	}
 }
 
 u8 ht1130_device::fetch()
